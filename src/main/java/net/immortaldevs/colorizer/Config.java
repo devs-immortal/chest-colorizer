@@ -34,6 +34,14 @@ public class Config {
         save();
     }
 
+    public static synchronized void renameWorld(String from, String to) {
+        if (from.equals(to) || values.containsKey(to)) return;
+        Map<BlockPos, BlockColor> colors = values.remove(from);
+        if (colors == null) return;
+        values.put(to, colors);
+        save();
+    }
+
     public static synchronized void load() {
         try {
             File file = Minecraft.getInstance().gameDirectory.toPath().resolve("config/colorizer.csv").toFile();

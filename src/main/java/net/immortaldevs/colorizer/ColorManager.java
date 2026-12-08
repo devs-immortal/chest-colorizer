@@ -67,8 +67,10 @@ public class ColorManager {
     public static final SpriteId PINK_LEFT = createChestTextureId("pink_left");
     public static final SpriteId PINK_RIGHT = createChestTextureId("pink_right");
 
+    private static volatile String migratedLevelId;
+
     public static SpriteId getColorizedTextureId(ChestRenderState chestRenderState) {
-        String worldName = getLevelName();
+        String worldName = getWorldKey();
         if (worldName == null) return null;
         BlockColor color = getChestColor(worldName, chestRenderState);
         ChestType type = chestRenderState.type;
@@ -103,30 +105,30 @@ public class ColorManager {
     }
 
     public static BlockColor getColor(BlockPos pos) {
-        String worldName = getLevelName();
+        String worldName = getWorldKey();
         BlockColor color = Config.getColor(worldName, pos);
         if (color == null) return BlockColor.DEFAULT;
         return color;
     }
 
     public static void updateColor(BlockPos pos, DyeItem dyeItem) {
-        Config.setColor(getLevelName(), pos, colorOf(dyeItem));
+        Config.setColor(getWorldKey(), pos, colorOf(dyeItem));
     }
 
     public static void updateChestColor(BlockPos pos, BlockState state, DyeItem dyeItem) {
-        String worldName = getLevelName();
+        String worldName = getWorldKey();
         BlockPos otherHalf = getOtherChestHalf(pos, state);
         if (otherHalf != null) Config.removeColor(worldName, otherHalf);
         Config.setColor(worldName, pos, colorOf(dyeItem));
     }
 
     public static void clearColor(BlockPos pos) {
-        String worldName = getLevelName();
+        String worldName = getWorldKey();
         Config.removeColor(worldName, pos);
     }
 
     public static void clearChestColor(BlockPos pos, BlockState state) {
-        String worldName = getLevelName();
+        String worldName = getWorldKey();
         Config.removeColor(worldName, pos);
         BlockPos otherHalf = getOtherChestHalf(pos, state);
         if (otherHalf != null) Config.removeColor(worldName, otherHalf);
@@ -157,12 +159,17 @@ public class ColorManager {
         return BlockColor.fromDyeColor(dyeColor);
     }
 
-    private static String getLevelName() {
+    private static String getWorldKey() {
         Minecraft client = Minecraft.getInstance();
         IntegratedServer singleplayerServer = client.getSingleplayerServer();
 
         if (singleplayerServer != null) {
-            return singleplayerServer.getWorldData().getLevelName();
+            String levelId = singleplayerServer.storageSource.getLevelId();
+            if (!levelId.equals(migratedLevelId)) {
+                Config.renameWorld(singleplayerServer.getWorldData().getLevelName(), levelId);
+                migratedLevelId = levelId;
+            }
+            return levelId;
         }
         if (client.getCurrentServer() != null) {
             return client.getCurrentServer().ip;
