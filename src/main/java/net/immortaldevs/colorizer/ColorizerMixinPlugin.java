@@ -16,7 +16,7 @@ public final class ColorizerMixinPlugin implements IMixinConfigPlugin {
     private static final Supplier<Boolean> TRUE = () -> true;
 
     private static final Map<String, Supplier<Boolean>> CONDITIONS = ImmutableMap.of(
-            "net.immortaldevs.colorizer.mixin.sodium.WorldSliceMixin", () -> FabricLoader.getInstance().isModLoaded("sodium")
+            "net.immortaldevs.colorizer.mixin.sodium.LevelSliceMixin", () -> FabricLoader.getInstance().isModLoaded("sodium")
     );
 
     @Override
