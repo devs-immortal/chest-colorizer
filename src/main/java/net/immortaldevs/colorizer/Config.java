@@ -8,29 +8,33 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Config {
-    private static final HashMap<String, HashMap<BlockPos, BlockColor>> values = new HashMap<>();
+    private static final Map<String, Map<BlockPos, BlockColor>> values = new ConcurrentHashMap<>();
 
     public static BlockColor getColor(String worldName, BlockPos position) {
-        if (!values.containsKey(worldName)) return null;
-        return values.get(worldName).get(position);
+        if (worldName == null) return null;
+        Map<BlockPos, BlockColor> colors = values.get(worldName);
+        return colors == null ? null : colors.get(position);
     }
 
-    public static void setColor(String worldName, BlockPos position, BlockColor color) {
-        if (!values.containsKey(worldName)) values.put(worldName, new HashMap<>());
-        values.get(worldName).put(position, color);
+    public static synchronized void setColor(String worldName, BlockPos position, BlockColor color) {
+        if (worldName == null) return;
+        values.computeIfAbsent(worldName, k -> new ConcurrentHashMap<>()).put(position, color);
         save();
     }
 
-    public static void removeColor(String worldName, BlockPos position) {
-        if (!values.containsKey(worldName)) return;
-        values.get(worldName).remove(position);
+    public static synchronized void removeColor(String worldName, BlockPos position) {
+        if (worldName == null) return;
+        Map<BlockPos, BlockColor> colors = values.get(worldName);
+        if (colors == null) return;
+        colors.remove(position);
         save();
     }
 
-    public static void load() {
+    public static synchronized void load() {
         try {
             File file = Minecraft.getInstance().gameDirectory.toPath().resolve("config/colorizer.csv").toFile();
             if (!file.exists()) {
@@ -44,7 +48,7 @@ public class Config {
         }
     }
 
-    public static void save() {
+    public static synchronized void save() {
         try {
             File file = Minecraft.getInstance().gameDirectory.toPath().resolve("config/colorizer.csv").toFile();
             FileUtils.write(file, serialize(), "UTF-8");
@@ -55,20 +59,21 @@ public class Config {
 
     static String serialize() {
         StringBuilder builder = new StringBuilder();
-        for (String worldName : values.keySet()) {
-            for (BlockPos position : values.get(worldName).keySet()) {
-                builder.append(worldName).append(";")
+        for (Map.Entry<String, Map<BlockPos, BlockColor>> world : values.entrySet()) {
+            for (Map.Entry<BlockPos, BlockColor> entry : world.getValue().entrySet()) {
+                BlockPos position = entry.getKey();
+                builder.append(world.getKey()).append(";")
                         .append(position.getX()).append(";")
                         .append(position.getY()).append(";")
                         .append(position.getZ()).append(";")
-                        .append(values.get(worldName).get(position).getSerializedName())
+                        .append(entry.getValue().getSerializedName())
                         .append("\n");
             }
         }
         return builder.toString();
     }
 
-    static void deserialize(String data) {
+    static synchronized void deserialize(String data) {
         values.clear();
         for (String line : data.split("\\R")) {
             String[] parts = line.split(";", -1);
@@ -83,7 +88,7 @@ public class Config {
             } catch (NumberFormatException e) {
                 continue;
             }
-            values.computeIfAbsent(worldName, k -> new HashMap<>()).put(position, color);
+            values.computeIfAbsent(worldName, k -> new ConcurrentHashMap<>()).put(position, color);
         }
     }
 }
