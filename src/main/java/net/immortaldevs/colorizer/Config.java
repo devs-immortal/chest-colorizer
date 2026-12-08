@@ -7,6 +7,7 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 
 public class Config {
@@ -69,20 +70,20 @@ public class Config {
 
     static void deserialize(String data) {
         values.clear();
-        String[] lines = data.split("\n");
-        for (String line : lines) {
-            String[] parts = line.split(";");
-            if (parts.length != 5) continue;
-            String worldName = parts[0];
-            int x = Integer.parseInt(parts[1]);
-            int y = Integer.parseInt(parts[2]);
-            int z = Integer.parseInt(parts[3]);
-            String color = parts[4];
-            values.computeIfAbsent(
-                    worldName,
-                    k -> new HashMap<>()).put(new BlockPos(x, y, z),
-                    BlockColor.fromName(color)
-            );
+        for (String line : data.split("\\R")) {
+            String[] parts = line.split(";", -1);
+            if (parts.length < 5) continue;
+            int n = parts.length;
+            String worldName = String.join(";", Arrays.copyOf(parts, n - 4));
+            BlockColor color = BlockColor.fromName(parts[n - 1]);
+            if (color == null) continue;
+            BlockPos position;
+            try {
+                position = new BlockPos(Integer.parseInt(parts[n - 4]), Integer.parseInt(parts[n - 3]), Integer.parseInt(parts[n - 2]));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            values.computeIfAbsent(worldName, k -> new HashMap<>()).put(position, color);
         }
     }
 }

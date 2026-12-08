@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -45,6 +46,35 @@ class ConfigCsvTest {
 
         assertEquals(BlockColor.RED, Config.getColor("World", new BlockPos(1, 2, 3)));
         assertEquals(Set.of("World;1;2;3;red"), lines(Config.serialize()));
+    }
+
+    @Test
+    void unknownColorNameDoesNotBreakSaving() {
+        Config.deserialize("World;1;2;3;not_a_color\nWorld;4;5;6;red\n");
+
+        assertDoesNotThrow(Config::serialize);
+    }
+
+    @Test
+    void windowsLineEndingsKeepTheColor() {
+        Config.deserialize("World;1;2;3;red\r\n");
+
+        assertEquals(BlockColor.RED, Config.getColor("World", new BlockPos(1, 2, 3)));
+    }
+
+    @Test
+    void nonNumericCoordinateDoesNotAbortLoading() {
+        assertDoesNotThrow(() -> Config.deserialize("World;x;2;3;red\nWorld;4;5;6;blue\n"));
+
+        assertEquals(BlockColor.BLUE, Config.getColor("World", new BlockPos(4, 5, 6)));
+    }
+
+    @Test
+    void worldNameWithSemicolonSurvivesRoundTrip() {
+        Config.deserialize("Base; v2;1;2;3;red\n");
+        Config.deserialize(Config.serialize());
+
+        assertEquals(BlockColor.RED, Config.getColor("Base; v2", new BlockPos(1, 2, 3)));
     }
 
     private static Set<String> lines(String csv) {
