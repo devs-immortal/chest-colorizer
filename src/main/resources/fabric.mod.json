@@ -35,7 +35,7 @@
   "accessWidener": "colorizer.accesswidener",
   "depends": {
     "fabricloader": ">=0.16",
-    "minecraft": ">=26.3-",
+    "minecraft": ">=26.4-",
     "java": ">=25"
   },
   "suggests": {
