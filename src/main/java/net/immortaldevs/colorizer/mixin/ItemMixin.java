@@ -29,7 +29,7 @@ public class ItemMixin {
 
         if (blockEntity instanceof ChestBlockEntity) {
             if (item instanceof DyeItem dyeItem)
-                ColorManager.updateColor(blockPos, dyeItem);
+                ColorManager.updateChestColor(blockPos, blockEntity.getBlockState(), dyeItem);
             else if (item == Items.PAPER)
                 ColorManager.clearChestColor(blockPos, blockEntity.getBlockState());
             return;

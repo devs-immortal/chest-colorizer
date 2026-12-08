@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
@@ -111,9 +110,14 @@ public class ColorManager {
     }
 
     public static void updateColor(BlockPos pos, DyeItem dyeItem) {
+        Config.setColor(getLevelName(), pos, colorOf(dyeItem));
+    }
+
+    public static void updateChestColor(BlockPos pos, BlockState state, DyeItem dyeItem) {
         String worldName = getLevelName();
-        DyeColor dyeColor = dyeItem.components().get(DataComponents.DYE);
-        Config.setColor(worldName, pos, BlockColor.fromDyeColor(dyeColor));
+        BlockPos otherHalf = getOtherChestHalf(pos, state);
+        if (otherHalf != null) Config.removeColor(worldName, otherHalf);
+        Config.setColor(worldName, pos, colorOf(dyeItem));
     }
 
     public static void clearColor(BlockPos pos) {
@@ -122,17 +126,10 @@ public class ColorManager {
     }
 
     public static void clearChestColor(BlockPos pos, BlockState state) {
-        Direction chestDirection = state.getValue(ChestBlock.FACING);
-        ChestType chestType = state.getValue(ChestBlock.TYPE);
         String worldName = getLevelName();
         Config.removeColor(worldName, pos);
-        if (chestType == ChestType.LEFT) {
-            BlockPos right = pos.offset(chestDirection.getClockWise().getUnitVec3i());
-            Config.removeColor(worldName, right);
-        } else if (chestType == ChestType.RIGHT) {
-            BlockPos left = pos.offset(chestDirection.getCounterClockWise().getUnitVec3i());
-            Config.removeColor(worldName, left);
-        }
+        BlockPos otherHalf = getOtherChestHalf(pos, state);
+        if (otherHalf != null) Config.removeColor(worldName, otherHalf);
     }
 
     public static BlockState getBarrelState(BlockState state, BlockPos pos) {
@@ -145,18 +142,19 @@ public class ColorManager {
 
     private static BlockColor getChestColor(String worldName, ChestRenderState chestRenderState) {
         BlockColor color = Config.getColor(worldName, chestRenderState.blockPos);
-        ChestType type = chestRenderState.type;
-        if (color == null) {
-            Direction chestDirection = chestRenderState.blockState.getValue(ChestBlock.FACING);
-            if (type == ChestType.LEFT) {
-                BlockPos right = chestRenderState.blockPos.offset(chestDirection.getClockWise().getUnitVec3i());
-                color = Config.getColor(worldName, right);
-            } else if (type == ChestType.RIGHT) {
-                BlockPos left = chestRenderState.blockPos.offset(chestDirection.getCounterClockWise().getUnitVec3i());
-                color = Config.getColor(worldName, left);
-            }
-        }
-        return color;
+        if (color != null) return color;
+        BlockPos otherHalf = getOtherChestHalf(chestRenderState.blockPos, chestRenderState.blockState);
+        return otherHalf == null ? null : Config.getColor(worldName, otherHalf);
+    }
+
+    private static BlockPos getOtherChestHalf(BlockPos pos, BlockState state) {
+        if (state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return null;
+        return pos.relative(ChestBlock.getConnectedDirection(state));
+    }
+
+    private static BlockColor colorOf(DyeItem dyeItem) {
+        DyeColor dyeColor = dyeItem.components().get(DataComponents.DYE);
+        return BlockColor.fromDyeColor(dyeColor);
     }
 
     private static String getLevelName() {
